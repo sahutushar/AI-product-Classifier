@@ -2,19 +2,19 @@ import tensorflow as tf
 import json
 import os
 
+# Set random seeds for reproducibility
+tf.keras.utils.set_random_seed(42)
+tf.config.experimental.enable_op_determinism()
+
 dataset_path = "dataset"
 
 if not os.path.exists(dataset_path):
     print("❌ Dataset folder not found")
     exit()
 
-data = tf.keras.preprocessing.image_dataset_from_directory(
-    dataset_path,
-    image_size=(224, 224),
-    batch_size=32
-)
-
-class_names = data.class_names
+# More efficient way to get class names - just read directory names
+class_names = sorted([d for d in os.listdir(dataset_path) 
+                     if os.path.isdir(os.path.join(dataset_path, d))])
 print("Class Names:", class_names)
 
 os.makedirs("model", exist_ok=True)

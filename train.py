@@ -5,6 +5,10 @@ from tensorflow.keras.layers import Dense, GlobalAveragePooling2D
 from tensorflow.keras.models import Model
 import os
 
+# Set random seeds for reproducibility
+tf.keras.utils.set_random_seed(42)
+tf.config.experimental.enable_op_determinism()
+
 # Paths
 DATASET_PATH = "dataset"
 MODEL_PATH = "model/retail_model.h5"
@@ -15,36 +19,43 @@ os.makedirs("model", exist_ok=True)
 IMG_SIZE = (224, 224)
 BATCH_SIZE = 32
 
-# Data Generator
-datagen = ImageDataGenerator(
-    rescale=1./255,
-    validation_split=0.2,
-    rotation_range=20,
-    zoom_range=0.2,
-    horizontal_flip=True
-)
+# Data Generator with error handling
+try:
+    if not os.path.exists(DATASET_PATH):
+        raise FileNotFoundError(f"Dataset path '{DATASET_PATH}' not found")
+    
+    datagen = ImageDataGenerator(
+        rescale=1./255,
+        validation_split=0.2,
+        rotation_range=20,
+        zoom_range=0.2,
+        horizontal_flip=True
+    )
 
-train_data = datagen.flow_from_directory(
-    DATASET_PATH,
-    target_size=IMG_SIZE,
-    batch_size=BATCH_SIZE,
-    class_mode='categorical',
-    subset='training'
-)
+    train_data = datagen.flow_from_directory(
+        DATASET_PATH,
+        target_size=IMG_SIZE,
+        batch_size=BATCH_SIZE,
+        class_mode='categorical',
+        subset='training'
+    )
 
-val_data = datagen.flow_from_directory(
-    DATASET_PATH,
-    target_size=IMG_SIZE,
-    batch_size=BATCH_SIZE,
-    class_mode='categorical',
-    subset='validation'
-)
+    val_data = datagen.flow_from_directory(
+        DATASET_PATH,
+        target_size=IMG_SIZE,
+        batch_size=BATCH_SIZE,
+        class_mode='categorical',
+        subset='validation'
+    )
+except (FileNotFoundError, ValueError) as e:
+    print(f"❌ Error loading dataset: {e}")
+    exit(1)
 
-# Base model
+# Base model with consistent input shape
 base_model = MobileNetV2(
     weights='imagenet',
     include_top=False,
-    input_shape=(224, 224, 3)
+    input_shape=(*IMG_SIZE, 3)
 )
 
 base_model.trainable = False
